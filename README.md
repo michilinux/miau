@@ -2,6 +2,9 @@
 
 Package manager of [Michi Linux](https://michilinux.com). A single Rust binary that builds, installs, upgrades and removes `.pur` packages.
 
+- Miau: Michi Installer and Updater.
+- PUR: Package Unit Representation, the package format.
+
 Status: early development. The design lives in the `michilinux-docs` repository (Spanish).
 
 ## Implemented
