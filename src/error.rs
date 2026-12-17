@@ -5,6 +5,7 @@ use std::fmt;
 pub const USAGE: u8 = 2;
 pub const NOT_FOUND: u8 = 3;
 pub const CONFLICT: u8 = 4;
+pub const DIFFERS: u8 = 6;
 pub const BUSY: u8 = 7;
 pub const TRIGGER: u8 = 8;
 

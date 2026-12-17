@@ -31,7 +31,7 @@ impl Db {
         self.root.join("var/lib/miau")
     }
 
-    fn local(&self) -> PathBuf {
+    pub fn local(&self) -> PathBuf {
         self.dir().join("local")
     }
 

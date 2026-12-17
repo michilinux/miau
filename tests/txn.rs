@@ -1,7 +1,8 @@
 use miau::{
     build::{build, Opts as BuildOpts},
     db::Db,
-    error::{BUSY, CONFLICT, NOT_FOUND, TRIGGER},
+    error::{BUSY, CONFLICT, DIFFERS, NOT_FOUND, TRIGGER, USAGE},
+    query,
     txn::{install, remove, Opts},
 };
 use std::{
@@ -258,4 +259,77 @@ fn rejects_malformed_packages() {
         assert!(miau::pur::parse_files(bad).is_err(), "should reject {bad:?}");
     }
     assert!(miau::pur::parse_files(&good_files).is_ok());
+}
+
+#[test]
+fn verify_finds_each_kind_of_difference() {
+    let e = env();
+    let a = e.pkg("a", "1.0", &[], &["/etc/a.conf"], BASIC);
+    install(&[a], &e.opts()).unwrap();
+    let root = e.root.path();
+    query::verify(root, &[]).unwrap();
+    assert_eq!(query::verify(root, &["nope".into()]).unwrap_err().code, NOT_FOUND);
+
+    // Edited configuration files are not differences.
+    fs::write(e.at("etc/a.conf"), "mine\n").unwrap();
+    query::verify(root, &["a".into()]).unwrap();
+
+    let broken = |what: &str| {
+        let err = query::verify(root, &["a".into()]).unwrap_err();
+        assert_eq!(err.code, DIFFERS, "{what}");
+    };
+    fs::write(e.at("usr/share/a/data"), "datb\n").unwrap();
+    broken("same size, other content");
+    fs::write(e.at("usr/share/a/data"), "data\n").unwrap();
+    query::verify(root, &["a".into()]).unwrap();
+
+    fs::set_permissions(e.at("usr/share/a/data"), fs::Permissions::from_mode(0o600)).unwrap();
+    broken("mode");
+    fs::set_permissions(e.at("usr/share/a/data"), fs::Permissions::from_mode(0o644)).unwrap();
+
+    fs::remove_file(e.at("usr/bin/alink")).unwrap();
+    std::os::unix::fs::symlink("elsewhere", e.at("usr/bin/alink")).unwrap();
+    broken("link target");
+    fs::remove_file(e.at("usr/bin/alink")).unwrap();
+    std::os::unix::fs::symlink("a", e.at("usr/bin/alink")).unwrap();
+
+    let copy = fs::read(e.at("usr/bin/a")).unwrap();
+    fs::remove_file(e.at("usr/bin/a2")).unwrap();
+    fs::write(e.at("usr/bin/a2"), copy).unwrap();
+    fs::set_permissions(e.at("usr/bin/a2"), fs::Permissions::from_mode(0o4755)).unwrap();
+    broken("hard link broken");
+    fs::remove_file(e.at("usr/bin/a2")).unwrap();
+    fs::hard_link(e.at("usr/bin/a"), e.at("usr/bin/a2")).unwrap();
+    query::verify(root, &[]).unwrap();
+
+    fs::remove_file(e.at("usr/share/a/data")).unwrap();
+    broken("missing");
+}
+
+#[test]
+fn owns_list_and_info() {
+    let e = env();
+    let a = e.pkg("a", "1.0", &[], &["/etc/a.conf"], BASIC);
+    install(std::slice::from_ref(&a), &e.opts()).unwrap();
+    let root = e.root.path();
+    query::owns(root, &["/usr/bin/alink".into(), "/usr/share/a/".into()]).unwrap();
+    assert_eq!(query::owns(root, &["/usr/bin/zzz".into()]).unwrap_err().code, NOT_FOUND);
+    assert_eq!(query::owns(root, &["usr/bin/a".into()]).unwrap_err().code, USAGE);
+    query::list(root, false).unwrap();
+    query::info(root, "a", true).unwrap();
+    query::info(root, a.to_str().unwrap(), false).unwrap();
+    assert_eq!(query::info(root, "zzz", false).unwrap_err().code, NOT_FOUND);
+
+    let run = |args: &[&str]| {
+        let o = std::process::Command::new(env!("CARGO_BIN_EXE_miau")).args(["--root", root.to_str().unwrap()]).args(args).output().unwrap();
+        (o.status.code().unwrap(), String::from_utf8(o.stdout).unwrap())
+    };
+    assert_eq!(run(&["list"]), (0, "a 1.0-1\n".into()));
+    assert_eq!(run(&["list", "--explicit"]), (0, "a 1.0-1\n".into()));
+    assert_eq!(run(&["owns", "/usr/bin/a2"]), (0, "/usr/bin/a2: a 1.0-1\n".into()));
+    assert_eq!(run(&["owns", "/nope"]).0, 3);
+    assert_eq!(run(&["verify"]).0, 0);
+    let (code, out) = run(&["info", "a", "--files"]);
+    assert_eq!(code, 0);
+    assert!(out.starts_with("package \"a\" version=\"1.0\"") && out.contains("reason \"explicit\"") && out.contains("files {") && out.contains("usr/bin/a2"));
 }

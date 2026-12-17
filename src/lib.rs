@@ -4,6 +4,7 @@ pub mod error;
 pub mod fsutil;
 pub mod pack;
 pub mod pur;
+pub mod query;
 pub mod recipe;
 pub mod source;
 pub mod trigger;

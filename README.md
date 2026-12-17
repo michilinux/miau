@@ -13,7 +13,9 @@ Status: early development. The design lives in the `michilinux-docs` repository 
 
 - `miau install [--root DIR] [-y] [--dry-run] FILE.pur...` and `miau remove [--root DIR] [-y] [--dry-run] NAME...`: local packages only. Checks dependencies, file conflicts and the content of every archive against its `.FILES` before touching the tree, then extracts atomically, keeps the local database under `var/lib/miau`, runs the global triggers once at the end (exit code 8 if one fails) and handles configuration files (`.pur-new`, `.pur-save`).
 
-Not yet: repositories (installing by name), `upgrade`, `switch`, `autoremove`, `search`, `info`, `list`, `owns`, `verify`, `refresh`, snapshots, the `miau-recover` service for a pending journal, the `makedepends` check and the `depends` check against `NEEDED` entries (both need the local package database), `MIAU_TEST_USER`, and every other command.
+- `miau list [--explicit]`, `miau info NAME|FILE.pur [--files]`, `miau owns /PATH...` and `miau verify [NAME...]`: read the local database under `--root`. `verify` checks existence, type, mode, size, SHA-256, link targets and shared inodes of hard links, ignores configuration files, and exits with 6 when it finds differences.
+
+Not yet: repositories (installing by name), `upgrade`, `switch`, `autoremove`, `search`, `refresh`, snapshots, the `miau-recover` service for a pending journal, the `makedepends` check and the `depends` check against `NEEDED` entries (both need the local package database), `MIAU_TEST_USER`, and every other command.
 
 ## Development
 

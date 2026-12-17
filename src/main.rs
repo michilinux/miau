@@ -43,6 +43,26 @@ enum Cmd {
         #[arg(required = true)]
         packages: Vec<String>,
     },
+    /// List installed packages
+    List {
+        /// Only the packages asked for by name, not those pulled in as dependencies
+        #[arg(long)]
+        explicit: bool,
+    },
+    /// Show the metadata of an installed package or of a local .pur file
+    Info {
+        package: String,
+        /// Also show the file inventory
+        #[arg(long)]
+        files: bool,
+    },
+    /// Tell which package owns a file
+    Owns {
+        #[arg(required = true)]
+        paths: Vec<String>,
+    },
+    /// Compare installed files with the inventory of their package
+    Verify { packages: Vec<String> },
 }
 
 fn run(cli: Cli) -> Result<(), Error> {
@@ -60,6 +80,10 @@ fn run(cli: Cli) -> Result<(), Error> {
             txn::install(&packages.into_iter().map(PathBuf::from).collect::<Vec<_>>(), &opts)
         }
         Cmd::Remove { packages } => txn::remove(&packages, &opts),
+        Cmd::List { explicit } => miau::query::list(&opts.root, explicit),
+        Cmd::Info { package, files } => miau::query::info(&opts.root, &package, files),
+        Cmd::Owns { paths } => miau::query::owns(&opts.root, &paths),
+        Cmd::Verify { packages } => miau::query::verify(&opts.root, &packages),
     }
 }
 
