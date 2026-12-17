@@ -11,7 +11,9 @@ Status: early development. The design lives in the `michilinux-docs` repository 
 
 - `miau build RECIPE [--skip-check] [--output DIR] [--jobs N]`: runs `prepare`, `build`, `check` and `install` in a temporary directory, post-processes the package directory (removes `.la` files and `info/dir`, strips executables and shared libraries, warns about build-directory leaks), and writes `NAME-VERSION-REV-ARCH.pur`.
 
-Not yet: the `makedepends` check and the `depends` check against `NEEDED` entries (both need the local package database), `MIAU_TEST_USER`, and every other command.
+- `miau install [--root DIR] [-y] [--dry-run] FILE.pur...` and `miau remove [--root DIR] [-y] [--dry-run] NAME...`: local packages only. Checks dependencies, file conflicts and the content of every archive against its `.FILES` before touching the tree, then extracts atomically, keeps the local database under `var/lib/miau`, runs the global triggers once at the end (exit code 8 if one fails) and handles configuration files (`.pur-new`, `.pur-save`).
+
+Not yet: repositories (installing by name), `upgrade`, `switch`, `autoremove`, `search`, `info`, `list`, `owns`, `verify`, `refresh`, snapshots, the `miau-recover` service for a pending journal, the `makedepends` check and the `depends` check against `NEEDED` entries (both need the local package database), `MIAU_TEST_USER`, and every other command.
 
 ## Development
 

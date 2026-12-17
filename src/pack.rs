@@ -77,12 +77,13 @@ pub fn postprocess(pkgdir: &Path, strip: bool, build_root: &str) -> Result<Vec<S
             }
             let _ = fs::set_permissions(p, fs::Permissions::from_mode(mode));
             stripped.insert(key, p.clone());
-        } else if !is_elf(&h) && !h.contains(&0) && md.len() <= 4 << 20 {
-            if let Ok(text) = fs::read_to_string(p) {
-                if text.contains(build_root) {
-                    warnings.push(format!("{rel} contains the build directory"));
-                }
-            }
+        } else if !is_elf(&h)
+            && !h.contains(&0)
+            && md.len() <= 4 << 20
+            && let Ok(text) = fs::read_to_string(p)
+            && text.contains(build_root)
+        {
+            warnings.push(format!("{rel} contains the build directory"));
         }
     }
     Ok(warnings)
@@ -213,7 +214,7 @@ pub fn rfc3339(secs: u64) -> String {
     format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", rem / 3600, rem % 3600 / 60, rem % 60)
 }
 
-fn now() -> u64 {
+pub fn now() -> u64 {
     if let Some(s) = std::env::var("SOURCE_DATE_EPOCH").ok().and_then(|v| v.parse().ok()) {
         return s;
     }

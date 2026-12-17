@@ -58,10 +58,10 @@ pub fn build(recipe_path: &Path, o: &Opts) -> Result<PathBuf, String> {
     if let Some(a) = archive {
         source::extract(&a, &workdir)?;
         let mut top = fs::read_dir(&workdir).map_err(|e| e.to_string())?.flatten();
-        if let (Some(only), None) = (top.next(), top.next()) {
-            if only.path().is_dir() {
-                cwd = only.path();
-            }
+        if let (Some(only), None) = (top.next(), top.next())
+            && only.path().is_dir()
+        {
+            cwd = only.path();
         }
     }
 
