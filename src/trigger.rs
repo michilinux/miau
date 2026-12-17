@@ -74,7 +74,7 @@ pub fn run_all(root: &Path, triggers: &[Trigger], changed: &[String], chroot: &s
             cmd = Command::new(chroot);
             cmd.arg(root).arg("/bin/sh");
         }
-        cmd.args(["-c", &script, "sh"]);
+        cmd.env("PATH", "/usr/sbin:/usr/bin").args(["-c", &script, "sh"]);
         if t.targets {
             cmd.args(&hits);
         }
